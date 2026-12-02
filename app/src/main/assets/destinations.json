@@ -21,7 +21,7 @@
       "floor": 1,
       "showFloorMap": true,
       "route": [{"location": "1층 엘리베이터", "say": ""}],
-      "arrivalMessage": "1층 엘리베이터에 도착했습니다. 휴대폰으로 QR 코드를 스캔하면 새빛관 층별 안내도를 볼 수 있어요."
+      "arrivalMessage": "1층 엘리베이터에 도착했습니다. 휴대폰 카메라로 층별 안내도를 보거나 길 안내 설문에 참여할 수 있어요."
     },
     {
       "id": "saebit_restroom_1f",
@@ -32,6 +32,16 @@
       "floor": 1,
       "route": [{"location": "1층 화장실", "say": ""}],
       "arrivalMessage": "1층 화장실에 도착했습니다."
+    },
+    {
+      "id": "saebit_room_b101",
+      "displayName": "B101호",
+      "voiceAliases": ["B101", "비101호", "비백일호", "비일공일호", "지하 101호", "지하 백일호", "지하 1층 101호"],
+      "category": "강의실",
+      "building": "새빛관",
+      "floor": -1,
+      "route": [{"location": "B101호", "say": ""}],
+      "arrivalMessage": "안쪽 계단으로 내려가시면 됩니다."
     },
     {
       "id": "saebit_room_101",

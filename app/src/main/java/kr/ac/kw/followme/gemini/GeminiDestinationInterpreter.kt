@@ -3,6 +3,7 @@ package kr.ac.kw.followme.gemini
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kr.ac.kw.followme.data.DestinationCatalog
+import kr.ac.kw.followme.data.toFloorLabel
 import kr.ac.kw.followme.guide.GuideState
 import kr.ac.kw.followme.guide.VoiceIntent
 import kr.ac.kw.followme.guide.VoiceIntentInterpreter
@@ -48,7 +49,8 @@ class GeminiDestinationInterpreter(
 
     private fun systemPrompt(state: GuideState, catalog: DestinationCatalog): String {
         val destinationList = catalog.destinations.joinToString("\n") {
-            "- ${it.id}: ${it.displayName} (${it.building} · ${it.floor}층 · ${it.category} · 테미 정차 위치 ${it.finalLocation})"
+            val details = listOfNotNull(it.building, it.floor?.toFloorLabel(), it.category, "테미 정차 위치 ${it.finalLocation}")
+            "- ${it.id}: ${it.displayName} (${details.joinToString(" · ")})"
         }
         return """
             너는 광운대학교에서 길을 안내하는 로봇 temi 다. 사용자의 말을 듣고 무엇을 할지 정한다.

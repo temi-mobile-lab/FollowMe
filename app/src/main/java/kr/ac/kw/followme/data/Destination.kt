@@ -1,5 +1,7 @@
 package kr.ac.kw.followme.data
 
+fun Int.toFloorLabel(): String = if (this < 0) "지하 ${-this}층" else "${this}층"
+
 /**
  * 안내 경로의 한 구간(segment).
  *

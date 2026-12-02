@@ -1,6 +1,7 @@
 package kr.ac.kw.followme.voice
 
 import kr.ac.kw.followme.data.DestinationCatalog
+import kr.ac.kw.followme.data.toFloorLabel
 import kr.ac.kw.followme.guide.GuideState
 import kr.ac.kw.followme.guide.VoiceIntent
 import kr.ac.kw.followme.guide.VoiceIntentInterpreter
@@ -14,8 +15,9 @@ class KoreanGuideInterpreter(private val fallback: VoiceIntentInterpreter? = nul
 
         val matches = catalog.destinations.filter { destination ->
             val names = destination.voiceAliases + destination.displayName
-            val prefixes = listOf("", compact(destination.building)) +
-                listOfNotNull(destination.floor?.let { "${it}층" }, destination.floor?.let { compact(destination.building) + "${it}층" })
+            val building = compact(destination.building)
+            val floor = destination.floor?.toFloorLabel()?.let(::compact)
+            val prefixes = listOfNotNull("", building, floor, floor?.let { building + it })
             names.any { name ->
                 val alias = compact(name)
                 alias.isNotEmpty() && prefixes.any { prefix ->

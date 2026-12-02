@@ -23,6 +23,18 @@ class VoiceControllerTest {
     private val interpreter = KoreanGuideInterpreter()
 
     @Test
+    fun `지하 1층 B101호와 지상 1층 101호를 구분한다`() = runTest {
+        val ground = entrance.copy(id = "room101", displayName = "101호", floor = 1)
+        val basement = entrance.copy(id = "room_b101", displayName = "B101호", floor = -1, voiceAliases = listOf("비백일호"))
+        val rooms = catalog.copy(destinations = listOf(ground, basement))
+        for (phrase in listOf("b101호", "새빛관 지하 1층 비백일호로 안내해 줘")) {
+            assertEquals(VoiceIntent.SelectDestination(basement.id, ""), interpreter.interpret(phrase, GuideState.Idle, rooms))
+        }
+        assertEquals(VoiceIntent.SelectDestination(ground.id, ""), interpreter.interpret("1층 101호", GuideState.Idle, rooms))
+        assertTrue(interpreter.interpret("1층 B101호", GuideState.Idle, rooms) is VoiceIntent.Unknown)
+    }
+
+    @Test
     fun `분할 호실을 본 호실과 구별하고 층을 함께 말해도 인식한다`() = runTest {
         val room = elevator.copy(id = "305", displayName = "305호", floor = 3, voiceAliases = listOf("삼백오호"))
         val annex = room.copy(id = "305_1", displayName = "305-1호", voiceAliases = listOf("삼백오 다시 일호"))

@@ -47,6 +47,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import kr.ac.kw.followme.data.Destination
 import kr.ac.kw.followme.data.sampleDestinations
+import kr.ac.kw.followme.data.toFloorLabel
 import kr.ac.kw.followme.ui.components.SecondaryButton
 import kr.ac.kw.followme.ui.theme.FollowMeTheme
 
@@ -67,12 +68,15 @@ fun SelectingScreen(
     var selectedFloor by rememberSaveable { mutableStateOf<Int?>(null) }
     val floors = remember(destinations) { destinations.mapNotNull { it.floor }.distinct().sorted() }
     val filtered = remember(destinations, query, selectedFloor) {
-        val terms = query.trim().split(Regex("\\s+"))
+        val terms = query.trim().replace(Regex("지하\\s+(?=\\d+층)"), "지하").split(Regex("\\s+"))
         destinations.filter { dest ->
-            val label = listOfNotNull(dest.building, dest.floor?.let { "${it}층" }, dest.displayName, dest.category)
-                .joinToString(" ")
+            val label = listOf(dest.building, dest.displayName, dest.category).joinToString(" ")
+            val floor = dest.floor?.toFloorLabel()?.replace(" ", "").orEmpty()
             (selectedFloor == null || selectedFloor == dest.floor) &&
-                terms.all { label.contains(it, ignoreCase = true) }
+                terms.all { term ->
+                    label.contains(term, ignoreCase = true) ||
+                        if (term.endsWith("층") && term != "층") floor == term else floor.contains(term)
+                }
         }
     }
 
@@ -112,7 +116,7 @@ fun SelectingScreen(
             }
             items(floors, key = { it }) { floor ->
                 CategoryChip(
-                    label = "${floor}층",
+                    label = floor.toFloorLabel(),
                     selected = floor == selectedFloor,
                     onClick = { selectedFloor = floor },
                 )
@@ -232,7 +236,7 @@ private fun DestinationCard(
                     )
                 }
                 Text(
-                    text = listOfNotNull(dest.building, dest.floor?.let { "${it}층" }, dest.category)
+                    text = listOfNotNull(dest.building, dest.floor?.toFloorLabel(), dest.category)
                         .filter { it.isNotBlank() }
                         .joinToString(" \u00b7 "),
                     style = MaterialTheme.typography.titleSmall,
