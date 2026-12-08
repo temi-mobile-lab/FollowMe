@@ -49,17 +49,34 @@ adb shell am start -n kr.ac.kw.followme/.MainActivity
 adb connect <temi-IP>:5555
 ```
 
-### 에뮬레이터를 temi 태블릿 화면에 맞추기
+### Medium Tablet에서 확인하기
 
-temi 태블릿은 10.1인치 1280x800 이라 dp 기준으로도 약 1280x800 이다(밀도 추정치, **확인 필요**).
-일반 태블릿 AVD 는 dp 가 훨씬 작아 레이아웃이 잘려 보이므로 테스트 전에 맞춰 준다.
+Android Studio의 Device Manager에서 **Medium Tablet** AVD를 가로로 실행한다. 아래 명령은 로컬 테미 설정과 관계없이 모의 로봇으로 빌드한다. 에뮬레이터가 한 대 실행 중일 때 사용할 수 있다.
 
 ```bash
-adb shell wm size 1280x800
-adb shell wm density 160
-# 테스트 후 되돌리기
-adb shell wm size reset && adb shell wm density reset
+./gradlew :app:assembleDebug :app:testDebugUnitTest -PuseRealRobot=false
+adb -e install -r app/build/outputs/apk/debug/app-debug.apk
+adb -e shell am start -n kr.ac.kw.followme/.MainActivity
 ```
+
+첫 화면에서 **목적지 찾기**나 공간 사진을 누르면 길 안내를 시작할 수 있다. **층별 지도 보기**를 누르면 태블릿에서 새빛관 1~3층 도면을 살펴보거나, 옆의 QR을 스캔해 휴대폰으로 지도를 열 수 있다. 에뮬레이터에서는 오른쪽 위 키보드 버튼으로 음성 명령도 시험할 수 있다.
+
+다른 AVD에서 temi의 1280×800 화면 크기를 따로 시험하려면 아래처럼 에뮬레이터의 크기와 밀도를 지정할 수 있다.
+
+```bash
+adb -e shell wm size 1280x800
+adb -e shell wm density 160
+# 시험 후 기본 설정 복원
+adb -e shell wm size reset
+adb -e shell wm density reset
+```
+
+### 화면에 사용한 사진과 도면
+
+- 새빛관 호실 사진과 공간명은 광운대학교 인공지능융합대학 캠퍼스 안내에 실린 호실을 기준으로 연결했다. [1층](https://aicon.kw.ac.kr/introduce/campus.php?page=5) · [1~2층](https://aicon.kw.ac.kr/introduce/campus.php?page=4) · [2~3층](https://aicon.kw.ac.kr/introduce/campus.php?page=3) · [304호](https://aicon.kw.ac.kr/introduce/campus.php?page=2)
+- 첫 화면의 우니는 광운대학교 홍보팀이 공개한 ‘걷다 우니’ 이미지를 사용한다. 학교는 마스코트 사용 신청서 접수 후 원본을 제공한다. [공식 마스코트와 사용 신청 안내](https://news.kw.ac.kr/mascot/mascot.html)
+- 첫 화면과 출입문 카드의 새빛관 전경은 학교 캠퍼스투어에서 가져왔다. [광운대학교 캠퍼스투어](https://www.kw.ac.kr/ko/tour/tour01.jsp)
+- 1~3층 도면은 도착 화면의 QR이 연결하는 새빛관 층별 안내도와 같은 자료다. 사진과 도면은 앱에 포함되어 오프라인에서도 표시된다. [새빛관 층별 안내도](https://100seoyoung.github.io/temi-qr-map/)
 
 ## 테미에서 음성 안내 사용하기
 

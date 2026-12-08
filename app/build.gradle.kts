@@ -17,7 +17,8 @@ val localProps = Properties().apply {
     if (f.exists()) f.inputStream().use { load(it) }
 }
 val geminiApiKey: String = localProps.getProperty("GEMINI_API_KEY") ?: ""
-val useRealRobot: Boolean = localProps.getProperty("USE_REAL_ROBOT")?.toBoolean() ?: false
+val useRealRobot = providers.gradleProperty("useRealRobot").orNull?.toBooleanStrict()
+    ?: localProps.getProperty("USE_REAL_ROBOT")?.toBoolean() ?: false
 
 android {
     namespace = "kr.ac.kw.followme"

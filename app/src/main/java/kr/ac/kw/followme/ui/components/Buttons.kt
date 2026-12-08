@@ -19,9 +19,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 
-/** 서서 쓰는 화면이라 모든 주요 버튼의 터치 영역을 최소 112dp 높이로 잡는다. */
-private val ButtonHeight = 112.dp
-private val ButtonMinWidth = 280.dp
+/** 서서 쓰는 화면이라 모든 주요 버튼의 터치 영역을 최소 60dp 높이로 잡는다. */
+private val ButtonHeight = 60.dp
+private val ButtonMinWidth = 148.dp
 
 @Composable
 fun PrimaryButton(
@@ -41,7 +41,7 @@ fun PrimaryButton(
             containerColor = containerColor,
             contentColor = contentColor,
         ),
-        contentPadding = PaddingValues(horizontal = 48.dp, vertical = 20.dp),
+        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
         modifier = modifier
             .heightIn(min = ButtonHeight)
             .widthIn(min = ButtonMinWidth),
@@ -64,10 +64,10 @@ fun SecondaryButton(
         enabled = enabled,
         shape = MaterialTheme.shapes.large,
         colors = ButtonDefaults.outlinedButtonColors(contentColor = contentColor),
-        contentPadding = PaddingValues(horizontal = 40.dp, vertical = 20.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp),
         modifier = modifier
             .heightIn(min = ButtonHeight)
-            .widthIn(min = 220.dp),
+            .widthIn(min = 112.dp),
     ) {
         ButtonContent(text, icon)
     }
@@ -77,10 +77,10 @@ fun SecondaryButton(
 private fun ButtonContent(text: String, icon: ImageVector?) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(44.dp))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(26.dp))
         }
         Text(text, style = MaterialTheme.typography.labelLarge)
     }

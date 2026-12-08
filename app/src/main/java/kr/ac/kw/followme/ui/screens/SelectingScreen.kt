@@ -1,7 +1,7 @@
 package kr.ac.kw.followme.ui.screens
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,8 +11,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -20,11 +23,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Business
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.MeetingRoom
-import androidx.compose.material.icons.rounded.Place
-import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -40,7 +39,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -48,6 +47,8 @@ import androidx.compose.ui.unit.dp
 import kr.ac.kw.followme.data.Destination
 import kr.ac.kw.followme.data.sampleDestinations
 import kr.ac.kw.followme.data.toFloorLabel
+import kr.ac.kw.followme.ui.components.PlaceVisual
+import kr.ac.kw.followme.ui.components.photo
 import kr.ac.kw.followme.ui.components.SecondaryButton
 import kr.ac.kw.followme.ui.theme.FollowMeTheme
 
@@ -70,7 +71,7 @@ fun SelectingScreen(
     val filtered = remember(destinations, query, selectedFloor) {
         val terms = query.trim().replace(Regex("지하\\s+(?=\\d+층)"), "지하").split(Regex("\\s+"))
         destinations.filter { dest ->
-            val label = listOf(dest.building, dest.displayName, dest.category).joinToString(" ")
+            val label = listOfNotNull(dest.building, dest.displayName, dest.category, dest.photo?.caption).joinToString(" ")
             val floor = dest.floor?.toFloorLabel()?.replace(" ", "").orEmpty()
             (selectedFloor == null || selectedFloor == dest.floor) &&
                 terms.all { term ->
@@ -81,61 +82,64 @@ fun SelectingScreen(
     }
 
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(horizontal = 56.dp, vertical = 36.dp),
+        modifier = modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+            .padding(horizontal = 28.dp, vertical = 12.dp),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            Text(
-                text = "어디로 가시나요?",
-                style = MaterialTheme.typography.displaySmall,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+            Text("목적지 선택", style = MaterialTheme.typography.headlineLarge, modifier = Modifier.weight(1f))
+            SearchBox(query, onQueryChange = { query = it }, modifier = Modifier.weight(1.2f))
             SecondaryButton(text = "취소", icon = Icons.Rounded.Close, onClick = onCancel)
         }
-
-        SearchBox(
-            query = query,
-            onQueryChange = { query = it },
-            modifier = Modifier.padding(top = 28.dp),
-        )
-
         LazyRow(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 24.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item {
-                CategoryChip("전체", selectedFloor == null) { selectedFloor = null }
-            }
+            item { CategoryChip("전체", selectedFloor == null) { selectedFloor = null } }
             items(floors, key = { it }) { floor ->
-                CategoryChip(
-                    label = floor.toFloorLabel(),
-                    selected = floor == selectedFloor,
-                    onClick = { selectedFloor = floor },
-                )
+                CategoryChip(floor.toFloorLabel(), floor == selectedFloor) { selectedFloor = floor }
             }
         }
-
         if (filtered.isEmpty()) {
             EmptyResult(query)
         } else {
+            val (rooms, facilities) = filtered.partition { it.category == "강의실" }
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 320.dp),
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(top = 28.dp),
-                horizontalArrangement = Arrangement.spacedBy(20.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
+                columns = GridCells.Adaptive(minSize = 235.dp),
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 16.dp),
             ) {
-                items(filtered, key = { it.id }) { dest ->
+                if (facilities.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            items(facilities, key = { it.id }) { dest ->
+                                Surface(onClick = { onSelect(dest) }, shape = MaterialTheme.shapes.medium,
+                                    color = MaterialTheme.colorScheme.surface,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+                                    Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.size(46.dp).clip(MaterialTheme.shapes.small)) {
+                                            PlaceVisual(dest, Modifier.fillMaxSize())
+                                        }
+                                        Text(dest.displayName, Modifier.padding(horizontal = 12.dp),
+                                            style = MaterialTheme.typography.titleSmall)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                if (rooms.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text("강의실 ${rooms.size}", style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(top = 4.dp))
+                    }
+                }
+                items(rooms, key = { it.id }) { dest ->
                     DestinationCard(dest = dest, onClick = { onSelect(dest) })
                 }
             }
@@ -154,12 +158,12 @@ private fun SearchBox(
         onValueChange = onQueryChange,
         singleLine = true,
         shape = MaterialTheme.shapes.large,
-        textStyle = MaterialTheme.typography.titleLarge,
+        textStyle = MaterialTheme.typography.bodyMedium,
         placeholder = {
-            Text("목적지 이름으로 검색", style = MaterialTheme.typography.titleLarge)
+            Text("호실 또는 장소 이름 검색", style = MaterialTheme.typography.bodyMedium)
         },
         leadingIcon = {
-            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(40.dp))
+            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(24.dp))
         },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -167,7 +171,7 @@ private fun SearchBox(
                     Icon(
                         Icons.Rounded.Close,
                         contentDescription = "검색어 지우기",
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(24.dp),
                     )
                 }
             }
@@ -175,7 +179,7 @@ private fun SearchBox(
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 104.dp),
+            .heightIn(min = 56.dp),
     )
 }
 
@@ -191,11 +195,11 @@ private fun CategoryChip(
         shape = CircleShape,
         color = if (selected) colors.primary else colors.surface,
         contentColor = if (selected) colors.onPrimary else colors.onSurfaceVariant,
-        border = if (selected) null else androidx.compose.foundation.BorderStroke(2.dp, colors.outline),
-        modifier = Modifier.heightIn(min = 76.dp),
+        border = if (selected) null else BorderStroke(1.dp, colors.outline),
+        modifier = Modifier.heightIn(min = 48.dp),
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 36.dp, vertical = 16.dp),
+            modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(label, style = MaterialTheme.typography.titleMedium)
@@ -210,50 +214,28 @@ private fun DestinationCard(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        shape = MaterialTheme.shapes.medium,
+        onClick = onClick,
+        shape = MaterialTheme.shapes.large,
         color = colors.surface,
-        border = androidx.compose.foundation.BorderStroke(2.dp, colors.outline),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 172.dp)
-            .clickable(onClick = onClick),
+        border = BorderStroke(1.dp, colors.outline),
+        modifier = Modifier.fillMaxWidth(),
     ) {
-        // 호실명이 카드 폭을 모두 쓰도록 아이콘·분류를 윗줄로 올렸다.
-        // (가로 배치로 두면 '모바일로봇 연구실' 같은 이름이 음절 단위로 잘린다)
-        Column(modifier = Modifier.padding(24.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(64.dp)
-                        .background(colors.primaryContainer, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = categoryIcon(dest.category),
-                        contentDescription = null,
-                        tint = colors.primary,
-                        modifier = Modifier.size(36.dp),
-                    )
+        Column {
+            PlaceVisual(dest, Modifier.fillMaxWidth().height(112.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(dest.displayName, style = MaterialTheme.typography.headlineSmall)
+                    Text(dest.photo?.caption ?: dest.category, style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant)
                 }
-                Text(
-                    text = listOfNotNull(dest.building, dest.floor?.toFloorLabel(), dest.category)
-                        .filter { it.isNotBlank() }
-                        .joinToString(" \u00b7 "),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(start = 16.dp),
-                )
+                dest.floor?.let {
+                    Text(it.toFloorLabel(), style = MaterialTheme.typography.labelSmall, color = colors.primary)
+                }
             }
-            Text(
-                text = dest.displayName,
-                style = MaterialTheme.typography.headlineSmall,
-                color = colors.onSurface,
-                maxLines = 2,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 16.dp),
-            )
         }
     }
 }
@@ -282,13 +264,6 @@ private fun EmptyResult(query: String) {
             )
         }
     }
-}
-
-private fun categoryIcon(category: String): ImageVector = when (category) {
-    "강의실" -> Icons.Rounded.MeetingRoom
-    "학과 사무실" -> Icons.Rounded.Business
-    "연구실" -> Icons.Rounded.Science
-    else -> Icons.Rounded.Place
 }
 
 @Preview(widthDp = 1280, heightDp = 800)

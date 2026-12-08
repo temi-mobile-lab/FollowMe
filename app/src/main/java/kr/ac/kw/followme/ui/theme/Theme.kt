@@ -9,10 +9,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
 private val LightColors = lightColorScheme(
-    primary = Blue700,
+    primary = CampusWine,
     onPrimary = Color.White,
-    primaryContainer = Blue50,
-    onPrimaryContainer = Blue800,
+    primaryContainer = WineTint,
+    onPrimaryContainer = WineDark,
     secondary = Teal600,
     onSecondary = Color.White,
     secondaryContainer = Teal50,
@@ -36,9 +36,9 @@ private val LightColors = lightColorScheme(
 private val FollowMeShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(36.dp),
+    medium = RoundedCornerShape(12.dp),
+    large = RoundedCornerShape(16.dp),
+    extraLarge = RoundedCornerShape(22.dp),
 )
 
 /**

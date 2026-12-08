@@ -2,13 +2,10 @@ package kr.ac.kw.followme.ui
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -16,6 +13,11 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -69,7 +71,27 @@ fun FollowMeApp(
 ) {
     FollowMeTheme {
         Surface(modifier = modifier.fillMaxSize()) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 28.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(Icons.Rounded.Explore, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.primary)
+                    Text("Follow Me", style = MaterialTheme.typography.headlineSmall)
+                    Text("캠퍼스 길 안내", style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    if (onSimulateVoice != null) DebugVoiceInput(onSimulateVoice)
+                    val canStartBatteryMode = state == GuideState.Idle || state is GuideState.Error
+                    if (canStartBatteryMode || adminMode) {
+                        BatteryAdminMenu(
+                            adminMode = adminMode, batteryPercent = batteryPercent,
+                            canStartTest = canStartBatteryMode, onBatteryMode = onBatteryMode, onExitAdmin = onExitAdmin,
+                        )
+                    }
+                }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+
                 // seg 만 바뀔 때는 화면 전체가 깜빡이지 않도록 상태 이름으로만 전환을 건다.
                 Crossfade(
                     targetState = state.name,
@@ -78,7 +100,15 @@ fun FollowMeApp(
                 ) { _ ->
                     when (val s = state) {
                         is GuideState.Idle ->
-                            IdleScreen(onStart = { onEvent(GuideEvent.StartRequested) }, onVoiceSetup = onVoiceSetup)
+                            IdleScreen(
+                                onStart = { onEvent(GuideEvent.StartRequested) },
+                                destinations = destinations,
+                                onSelect = {
+                                    onEvent(GuideEvent.StartRequested)
+                                    onEvent(GuideEvent.DestinationSelected(it))
+                                },
+                                onVoiceSetup = onVoiceSetup,
+                            )
 
                         is GuideState.Selecting ->
                             SelectingScreen(
@@ -151,23 +181,6 @@ fun FollowMeApp(
                     }
                 }
 
-                if (onSimulateVoice != null) {
-                    DebugVoiceBar(
-                        onSubmit = onSimulateVoice,
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                    )
-                }
-                val canStartBatteryMode = state == GuideState.Idle || state is GuideState.Error
-                if (canStartBatteryMode || adminMode) {
-                    BatteryAdminMenu(
-                        modifier = Modifier.align(Alignment.TopEnd).padding(top = 72.dp, end = 8.dp),
-                        adminMode = adminMode,
-                        batteryPercent = batteryPercent,
-                        canStartTest = canStartBatteryMode,
-                        onBatteryMode = onBatteryMode,
-                        onExitAdmin = onExitAdmin,
-                    )
-                }
             }
         }
     }
@@ -223,29 +236,28 @@ private fun BatteryAdminMenu(
  * `onSimulateVoice = null` 이면(= 실제 temi 배포) FollowMeApp 이 이 함수를 아예 부르지 않는다.
  */
 @Composable
-private fun DebugVoiceBar(
-    onSubmit: (String) -> Unit,
-    modifier: Modifier = Modifier,
-) {
+private fun DebugVoiceInput(onSubmit: (String) -> Unit) {
+    var open by rememberSaveable { mutableStateOf(false) }
     var text by rememberSaveable { mutableStateOf("") }
-
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        OutlinedTextField(
-            value = text,
-            onValueChange = { text = it },
-            singleLine = true,
-            label = { Text("음성 흉내(디버그)") },
-            modifier = Modifier.weight(1f),
+    IconButton(onClick = { open = true }) {
+        Icon(Icons.Rounded.Keyboard, contentDescription = "디버그 음성 입력")
+    }
+    if (open) {
+        AlertDialog(
+            onDismissRequest = { open = false },
+            title = { Text("디버그 음성 입력") },
+            text = {
+                OutlinedTextField(value = text, onValueChange = { text = it }, singleLine = true,
+                    label = { Text("음성 명령") })
+            },
+            dismissButton = { TextButton(onClick = { open = false }) { Text("닫기") } },
+            confirmButton = {
+                TextButton(enabled = text.isNotBlank(), onClick = {
+                    open = false
+                    onSubmit(text)
+                    text = ""
+                }) { Text("전송") }
+            },
         )
-        Button(
-            onClick = { if (text.isNotBlank()) { onSubmit(text); text = "" } },
-            modifier = Modifier.padding(start = 8.dp),
-        ) { Text("전송") }
     }
 }
